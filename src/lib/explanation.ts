@@ -177,10 +177,7 @@ function fallback(
   };
 }
 
-function mockModelCall(systemPrompt: string, ctx: StructuredContext): string {
-  if (typeof systemPrompt !== 'string' || systemPrompt.trim().length === 0) {
-    return buildSummary(ctx);
-  }
+function mockModelCall(_systemPrompt: string, ctx: StructuredContext): string {
   return buildSummary(ctx);
 }
 

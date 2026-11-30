@@ -26,6 +26,15 @@ export default function App() {
     [minCapacity, requiredEquipment],
   );
 
+  // Ensure the selected room is always present in the form's dropdown,
+  // even when filters exclude it. The decision still computes correctly
+  // because checkAvailability uses the full rooms/bookings arrays.
+  const formRooms = useMemo(() => {
+    if (filteredRooms.some((r) => r.id === selectedRoomId)) return filteredRooms;
+    const selected = rooms.find((r) => r.id === selectedRoomId);
+    return selected ? [...filteredRooms, selected] : filteredRooms;
+  }, [filteredRooms, selectedRoomId]);
+
   // F5: decision derived from current inputs, not stored — fixes stale-decision issue.
   const result = useMemo(
     () =>
@@ -182,7 +191,7 @@ export default function App() {
           <aside className="lg:col-span-1">
             <div className="lg:sticky lg:top-6">
               <AvailabilityForm
-                rooms={filteredRooms.length > 0 ? filteredRooms : rooms}
+                rooms={formRooms}
                 selectedRoomId={selectedRoomId}
                 startTime={startTime}
                 endTime={endTime}
