@@ -90,6 +90,24 @@ Four rooms and five bookings, all defined in `src/data.ts`:
 
 `getExplanation` in `src/lib/explanation.ts` is an async mock adapter with a short simulated delay. It is opt-in via a checkbox in the form, appears below the decision badge, and has loading, success, and fallback states. It validates request shape, produces a two-sentence summary, and degrades to a fallback on any failure or cancellation. The decision badge is always shown first and remains authoritative.
 
+## Design Decisions
+
+1. **Three-layer separation.** Input validation, core availability logic, and UI rendering are strictly separated. `src/lib/availability.ts` contains the pure rule checker with no React or DOM imports — it receives all data as arguments and returns a `CheckResult`. `App.tsx` is the only file that calls the checker and passes results to components as props. No component imports the rule module directly.
+
+2. **Decision derived, not stored.** The availability decision is computed via `useMemo` from current inputs (room, start, end) rather than stored in state. This eliminates stale decisions after editing times or switching rooms — no explicit "clear" step is needed.
+
+3. **Half-open interval overlap.** Overlap is tested with `start < b.end && end > b.start`, so exact touch points (e.g. 600–660 and 660–720) are allowed. This matches AC4 without special-casing.
+
+4. **All rules evaluated, all reasons reported.** `checkAvailability` checks every rule and collects all violations rather than short-circuiting on the first failure. The user sees every problem at once.
+
+5. **NaN-safe validation.** Cleared time inputs produce NaN, which is rejected as an invalid interval before any arithmetic. Each rule guards with `Number.isFinite` before computing, preventing cascading errors.
+
+6. **Explanation layer is non-authoritative.** The mock adapter only describes a `CheckResult` it is given — it never calls `checkAvailability` or recomputes rules. Invalid requests, cancellation, and validation failures degrade to a fallback response. The decision badge is always rendered first.
+
+7. **Fictional fixtures are immutable.** The checker does not mutate the rooms or bookings arrays. Tests verify fixture purity after every check run.
+
+8. **No external dependencies added.** The stack stays React + Tailwind + Lucide + `node:test`. No test runner, UI library, or state management package was introduced.
+
 ## Limitations
 
 - **Fictional data only.** No real room catalog, no live booking system, no persistence — reloading the page resets everything.
